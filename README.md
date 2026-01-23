@@ -107,7 +107,7 @@ Render in Dashboard
 
 ---
 
-# 💡 Vision
+# Vision
 
 Finboard aims to become a **universal analytics dashboard engine**, where **any domain (finance, health, SaaS, IoT, HR, ops)** can plug in their data and build **custom dashboards in minutes**.
 
