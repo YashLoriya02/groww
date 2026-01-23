@@ -23,7 +23,6 @@ It enables users to **build powerful dashboards without writing code**, using a 
 ## 1. Widget-Based Dashboard Builder
 
 * Drag & Drop widget layout
-* Resize & reorder widgets
 * Save multiple dashboards
 * Layout persistence per user
 * Grid-based responsive layout
@@ -43,26 +42,11 @@ Finboard widgets are **fully schema-driven**, allowing dynamic UI rendering.
 
 ---
 
-## 3. Schema-Based Widget Builder
-
-Widgets are created using a **JSON schema system** that dynamically renders:
-
-* Configuration forms
-* Data mapping UI
-* Filters & aggregations
-* Validation logic
-
-No UI rewrite needed when adding new widget types.
-
----
-
-## 4. Data Source Engine
+## 3. Data Source Engine
 
 Widgets can consume data from:
 
 * REST APIs
-* Internal database queries
-* Static JSON
 * Cached query results
 
 # Tech Stack
@@ -97,7 +81,7 @@ finboard/
 
 ---
 
-# 🔌 Add Widget Flow (Dynamic Engine)
+# Add Widget Flow (Dynamic Engine)
 
 ```
 Select Widget Type
@@ -107,10 +91,6 @@ Load Widget Schema
 Render Dynamic Form
         ↓
 Configure Data Mapping
-        ↓
-Preview Widget
-        ↓
-Persist Configuration
         ↓
 Render in Dashboard
 ```
@@ -122,7 +102,7 @@ Render in Dashboard
 * Memoized widget rendering
 * Incremental data refresh
 * API response compression
-* Optimized chart rendering
+* Optimized rendering technique
 * Debounced filters
 
 ---
@@ -138,3 +118,4 @@ Finboard aims to become a **universal analytics dashboard engine**, where **any 
 ```bash
 npm install
 npm run dev
+da
