@@ -1,50 +1,109 @@
 import { NextResponse } from "next/server";
 
-export const runtime = "nodejs";
+type CacheEntry = { data: any; timestamp: number };
 
-const MAX_BYTES = 200_000;
+const cache = new Map<string, CacheEntry>();
+const DEFAULT_CACHE_DURATION_MS = 60_000; // 1 min
 
-function safeInjectApiKey(url: string) {
-    const key = process.env.FINBOARD_API_KEY ?? "";
-    return url.replaceAll("{{API_KEY}}", encodeURIComponent(key));
+function withApiKeyInUrl(url: string, apiKey?: string) {
+    if (!apiKey) return url;
+
+    return url
+        .replaceAll("{{API_KEY}}", apiKey)
+        .replaceAll("{API_KEY}", apiKey);
+}
+
+function getCacheKey(url: string, apiKey?: string) {
+    return `${url}::${apiKey ?? ""}`;
 }
 
 export async function POST(req: Request) {
     try {
-        const { url } = (await req.json()) as { url?: string };
+        const body = await req.json().catch(() => null);
 
-        if (!url || typeof url !== "string") {
-            return NextResponse.json({ error: "Missing url" }, { status: 400 });
-        }
+        const url = typeof body?.url === "string" ? body.url.trim() : "";
+        const apiKey = typeof body?.apiKey === "string" ? body.apiKey.trim() : undefined;
 
-        const finalUrl = safeInjectApiKey(url);
+        const useCache = body?.useCache !== false;
 
-        const res = await fetch(finalUrl, {
-            method: "GET",
-            headers: { "accept": "application/json" },
-        });
+        const cacheDurationMs =
+            typeof body?.cacheDurationMs === "number" && body.cacheDurationMs > 0
+                ? Math.min(body.cacheDurationMs, 60 * 60_000) // cap at 1 hour
+                : DEFAULT_CACHE_DURATION_MS;
 
-        const text = await res.text();
-        const clipped = text.length > MAX_BYTES ? text.slice(0, MAX_BYTES) : text;
-
-        let data: unknown = clipped;
-        try {
-            data = JSON.parse(clipped);
-        } catch { }
-
-        if (!res.ok) {
+        if (!url || !url.startsWith("http")) {
             return NextResponse.json(
-                { error: `API Error (${res.status})`, status: res.status, data },
-                { status: 502 }
+                { ok: false, error: "Invalid URL. Must start with http/https." },
+                { status: 400 }
             );
         }
 
-        return NextResponse.json({ ok: true, data }, { status: 200 });
-    } catch (e: any) {
-        console.log(e)
-        return NextResponse.json(
-            { error: e?.message ?? "Proxy failed" },
-            { status: 500 }
-        );
+        const finalUrl = withApiKeyInUrl(url, apiKey);
+        const cacheKey = getCacheKey(finalUrl, apiKey);
+
+        // cache hit
+        if (useCache) {
+            const cached = cache.get(cacheKey);
+            if (cached && Date.now() - cached.timestamp < cacheDurationMs) {
+                return NextResponse.json({ ok: true, data: cached.data, cached: true });
+            }
+        }
+
+        const headers: HeadersInit = {
+            Accept: "application/json",
+        };
+
+        if (apiKey) {
+            headers["Authorization"] = `Bearer ${apiKey}`;
+        }
+
+        const res = await fetch(finalUrl, {
+            method: "GET",
+            headers,
+            cache: "no-store",
+        });
+
+        const contentType = res.headers.get("content-type") || "";
+        const isJson = contentType.toLowerCase().includes("application/json");
+
+        let data: any = null;
+        if (isJson) {
+            data = await res.json().catch(() => null);
+        } else {
+            const text = await res.text().catch(() => "");
+            data = text ? { raw: text } : null;
+        }
+
+        if (!res.ok) {
+            if (res.status === 429) {
+                return NextResponse.json(
+                    { ok: false, error: "Rate limit exceeded. Please try again later.", data },
+                    { status: 429 }
+                );
+            }
+
+            if (res.status === 401) {
+                return NextResponse.json(
+                    { ok: false, error: "Invalid API key or unauthorized access.", data },
+                    { status: 401 }
+                );
+            }
+
+            return NextResponse.json(
+                { ok: false, error: `HTTP ${res.status}: ${res.statusText}`, data },
+                { status: res.status }
+            );
+        }
+
+        cache.set(cacheKey, { data, timestamp: Date.now() });
+
+        return NextResponse.json({ ok: true, data, cached: false });
+    } catch (err: any) {
+        const msg =
+            err instanceof TypeError && String(err.message).toLowerCase().includes("fetch")
+                ? "Network error. Please check the URL and your connection."
+                : err?.message ?? "Unknown error occurred";
+
+        return NextResponse.json({ ok: false, error: msg }, { status: 500 });
     }
 }
