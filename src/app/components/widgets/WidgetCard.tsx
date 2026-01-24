@@ -1,24 +1,15 @@
-import { useState } from "react";
 import { motion } from "framer-motion";
 import {
+  AlertCircle,
+  Download,
+  GripVertical,
   MoreVertical,
   RefreshCw,
   Settings,
   Trash2,
-  GripVertical,
-  AlertCircle,
-  Download,
 } from "lucide-react";
+import { Dispatch, SetStateAction, useState } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,26 +20,34 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
-import { WidgetConfig } from "../../types/widget";
+import { formatValue } from "@/app/utils/formatValue";
+import { getValueByPath } from "@/app/utils/getValueByPath";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useWidgetData } from "../../hooks/useWidgetData";
 import { useDashboardStore } from "../../store/dashboardStore";
-import { Skeleton } from "@/components/ui/skeleton";
-import { getValueByPath } from "@/app/utils/getValueByPath";
-import { formatValue } from "@/app/utils/formatValue";
-import { EditWidgetModal } from "../dashboard/EditWidgetModal";
+import { WidgetConfig } from "../../types/widget";
 
 interface WidgetCardProps {
   widget: WidgetConfig;
+  setShowEditModal: Dispatch<SetStateAction<WidgetConfig | null>>;
   isDragging?: boolean;
 }
 
-export function WidgetCard({ widget, isDragging }: WidgetCardProps) {
+export function WidgetCard({ widget, isDragging, setShowEditModal }: WidgetCardProps) {
   const { data, loading, error, lastUpdated, refetch } = useWidgetData(widget);
-  const { removeWidget, updateWidget } = useDashboardStore();
+  const { removeWidget, theme } = useDashboardStore();
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
 
   const handleDelete = () => {
     removeWidget(widget.id);
@@ -114,7 +113,9 @@ export function WidgetCard({ widget, isDragging }: WidgetCardProps) {
           return (
             <div key={field.path} className="flex justify-between items-center">
               <span className="text-sm text-muted-foreground">{field.label}</span>
-              <span className="font-mono font-medium text-foreground">{formattedValue}</span>
+              <span className="font-mono font-medium text-foreground">
+                {!isNaN(parseFloat(formattedValue)) ? parseFloat(formattedValue).toFixed(5) : formattedValue}
+              </span>
             </div>
           );
         })}
@@ -129,9 +130,9 @@ export function WidgetCard({ widget, isDragging }: WidgetCardProps) {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className={`h-full ${isDragging ? "opacity-50" : ""}`}
+        className={`mx-10 w-full h-full ${isDragging ? "opacity-50" : ""}`}
       >
-        <Card className="h-full flex flex-col card-hover bg-card/80 backdrop-blur-sm border-border/50">
+        <Card className={`${theme == "light" ? "bxsd-light" : "bxsd"} h-full flex flex-col card-hover bg-card/80 backdrop-blur-sm border-border/50`}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <div className="drag-handle cursor-grab active:cursor-grabbing p-1 -ml-1 text-muted-foreground hover:text-foreground transition-colors">
@@ -158,7 +159,7 @@ export function WidgetCard({ widget, isDragging }: WidgetCardProps) {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent className="border border-white/10" align="end">
-                  <DropdownMenuItem onSelect={() => setShowEditModal(true)}>
+                  <DropdownMenuItem onSelect={() => setShowEditModal(widget)}>
                     <Settings className="w-4 h-4 mr-2" />
                     <span className="mt-0.5">Configure</span>
                   </DropdownMenuItem>
@@ -182,19 +183,12 @@ export function WidgetCard({ widget, isDragging }: WidgetCardProps) {
             </div>
           </CardHeader>
 
-          <CardContent className="flex-1 pt-2">{renderCardContent()}</CardContent>
+          <CardContent className="flex-1 overflow-auto pt-2">{renderCardContent()}</CardContent>
         </Card>
       </motion.div>
 
-      <EditWidgetModal
-        isOpen={showEditModal}
-        onClose={() => setShowEditModal(false)}
-        widget={widget}
-      />
-
-      {/* Delete confirm */}
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
+        <AlertDialogContent className="w-[90%] border-white/50 rounded-md md:w-full">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Widget</AlertDialogTitle>
             <AlertDialogDescription>
@@ -203,7 +197,7 @@ export function WidgetCard({ widget, isDragging }: WidgetCardProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+            <AlertDialogAction className='bg-transparent border border-white/15 hover:bg-red-500' onClick={handleDelete}>Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

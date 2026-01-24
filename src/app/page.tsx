@@ -24,7 +24,7 @@ const Dashboard = () => {
         {widgets.length === 0 ? (
           <EmptyState onAddWidget={() => setIsAddWidgetOpen(true)} />
         ) : (
-          <DashboardGrid />
+          <DashboardGrid onAddWidget={() => setIsAddWidgetOpen(true)} />
         )}
       </main>
 

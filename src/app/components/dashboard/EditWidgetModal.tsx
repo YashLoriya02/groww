@@ -298,7 +298,7 @@ export function EditWidgetModal({ isOpen, onClose, widget }: EditWidgetModalProp
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.95, y: 20 }}
                     transition={{ duration: 0.2 }}
-                    className="md:w-full md:max-w-2xl md:max-h-[85vh] bg-card rounded-xl border border-border shadow-2xl overflow-hidden"
+                    className="w-[90%] md:w-full md:max-w-2xl md:max-h-[85vh] bg-card rounded-xl border border-border shadow-2xl overflow-hidden"
                     onClick={(e) => e.stopPropagation()}
                 >
                     {/* Header */}
@@ -374,18 +374,27 @@ export function EditWidgetModal({ isOpen, onClose, widget }: EditWidgetModalProp
                                         <p className="text-xs text-muted-foreground">Data will refresh every {refreshInterval} seconds</p>
                                     </div>
 
-                                    <div className="space-y-2">
+                                    <div className="flex flex-col gap-2">
                                         <Label>Display Mode</Label>
-                                        <Tabs value={widgetType} onValueChange={(v) => setWidgetType(v as WidgetType)}>
-                                            <TabsList className="grid grid-cols-3 w-full">
-                                                <TabsTrigger value="card" className="gap-2">
-                                                    <CreditCard className="w-4 h-4" /> Card
+                                        <Tabs value={widgetType} onValueChange={(v: string) => setWidgetType(v as WidgetType)}>
+                                            <TabsList className="flex h-12 justify-between py-2 w-full">
+                                                <TabsTrigger value="card" className="w-full py-2 gap-3">
+                                                    <CreditCard className="w-4 h-4" />
+                                                    <span className='mt-0.5'>
+                                                        Card
+                                                    </span>
                                                 </TabsTrigger>
-                                                <TabsTrigger value="table" className="gap-2">
-                                                    <Table2 className="w-4 h-4" /> Table
+                                                <TabsTrigger value="table" className="w-full py-2 gap-3">
+                                                    <Table2 className="w-4 h-4" />
+                                                    <span className='mt-0.5'>
+                                                        Table
+                                                    </span>
                                                 </TabsTrigger>
-                                                <TabsTrigger value="chart" className="gap-2">
-                                                    <BarChart3 className="w-4 h-4" /> Chart
+                                                <TabsTrigger value="chart" className="w-full py-2 gap-3">
+                                                    <BarChart3 className="w-4 h-4" />
+                                                    <span className='mt-0.5'>
+                                                        Chart
+                                                    </span>
                                                 </TabsTrigger>
                                             </TabsList>
                                         </Tabs>
@@ -396,7 +405,7 @@ export function EditWidgetModal({ isOpen, onClose, widget }: EditWidgetModalProp
                             {step === "fields" && (
                                 <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-4">
                                     <div className="flex items-center justify-between gap-3">
-                                        <div className="space-y-1">
+                                        <div className="flex flex-col gap-2">
                                             <Label>Select Fields to Display</Label>
                                             <p className="text-xs text-muted-foreground">
                                                 Test API to explore fields, then pick leaf paths.

@@ -316,3 +316,27 @@
     }
   }
 }
+
+.react-grid-item {
+  display: flex;
+}
+
+.react-grid-item>.grid-item-inner {
+  height: 100%;
+  width: 100%;
+}
+
+.react-resizable-handle {
+  background: rgba(255, 255, 255, 0.25);
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.bxsd{
+  box-shadow: 1px 1px 20px #ffffff33 !important;
+}
+
+.bxsd-light{
+  box-shadow: 1px 1px 20px #00000033 !important;
+}

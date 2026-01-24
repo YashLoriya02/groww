@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, SetStateAction, Dispatch } from "react";
 import { motion } from "framer-motion";
 import {
   MoreVertical,
@@ -46,14 +46,13 @@ import {
 } from "recharts";
 
 import { getValueByPath } from "@/app/utils/getValueByPath";
-import { EditWidgetModal } from "../dashboard/EditWidgetModal";
 
 interface WidgetChartProps {
   widget: WidgetConfig;
+  setShowEditModal: Dispatch<SetStateAction<WidgetConfig | null>>;
   isDragging?: boolean;
 }
 
-/** Finds the first array in a nested object (deep), returns { path, arr } */
 function findFirstArrayDeep(root: any): { path: string; arr: any[] } | null {
   if (!root) return null;
 
@@ -84,11 +83,6 @@ function findFirstArrayDeep(root: any): { path: string; arr: any[] } | null {
   return null;
 }
 
-/**
- * If a field path is "root.prices[0].close", and our array path is "root.prices",
- * we want relative path "close" (or "[0].close" depends).
- * This tries to strip arrayPath prefix from field.path.
- */
 function makeRelativePath(fieldPath: string, arrayPath: string) {
   if (!arrayPath) return fieldPath;
   if (fieldPath === arrayPath) return "";
@@ -97,12 +91,11 @@ function makeRelativePath(fieldPath: string, arrayPath: string) {
   return fieldPath; // can't relativize
 }
 
-export function WidgetChart({ widget, isDragging }: WidgetChartProps) {
+export function WidgetChart({ widget, isDragging, setShowEditModal }: WidgetChartProps) {
   const { data, loading, error, lastUpdated, refetch } = useWidgetData(widget);
-  const { removeWidget } = useDashboardStore();
+  const { removeWidget, theme } = useDashboardStore();
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [showEditModal, setShowEditModal] = useState(false);
 
   const handleDelete = () => {
     removeWidget(widget.id);
@@ -129,53 +122,91 @@ export function WidgetChart({ widget, isDragging }: WidgetChartProps) {
   const chartData = useMemo(() => {
     if (!data) return [];
 
+    // 1) Try array-based APIs (your current logic)
     const found = findFirstArrayDeep(data);
-    if (!found?.arr || !Array.isArray(found.arr)) return [];
+    if (found?.arr?.length) {
+      const arrayPath = found.path;
+      const arr = found.arr;
 
-    const arrayPath = found.path; // path of array inside root data
-    const arr = found.arr;
+      const numericFields =
+        widget.fields?.filter(
+          (f) => f.format === "number" || f.format === "currency" || f.format === "percentage"
+        ) ?? [];
 
-    // filter numeric-ish fields
-    const numericFields =
-      widget.fields?.filter(
-        (f) => f.format === "number" || f.format === "currency" || f.format === "percentage"
-      ) ?? [];
+      const fieldsToUse = numericFields.length ? numericFields : widget.fields ?? [];
+      if (!fieldsToUse.length) return [];
 
-    const fieldsToUse = numericFields.length ? numericFields : widget.fields ?? [];
-    if (!fieldsToUse.length) return [];
+      return arr.map((item: any, index: number) => {
+        const point: Record<string, any> = { index };
 
-    const points = arr.map((item: any, index: number) => {
-      const point: Record<string, any> = { index };
+        for (const field of fieldsToUse) {
+          const rel = makeRelativePath(field.path, arrayPath);
+          let v = rel ? getValueByPath(item, rel) : undefined;
+          if (v === undefined) v = getValueByPath(data, field.path);
 
-      for (const field of fieldsToUse) {
-        // try to treat saved path as absolute -> make it relative to the array path
-        const rel = makeRelativePath(field.path, arrayPath);
+          const num =
+            typeof v === "number"
+              ? v
+              : typeof v === "string"
+                ? Number(v.replace(/,/g, ""))
+                : Number(v);
 
-        // 1) try from item using relative path
-        let v = rel ? getValueByPath(item, rel) : undefined;
+          point[field.label] = Number.isFinite(num) ? num : null;
+        }
 
-        // 2) fallback: sometimes field.path is absolute from root
-        if (v === undefined) v = getValueByPath(data, field.path);
+        return point;
+      });
+    }
 
-        const num =
-          typeof v === "number"
-            ? v
-            : typeof v === "string"
-            ? Number(v.replace(/,/g, ""))
-            : Number(v);
+    // 2) ✅ Object-based APIs (like your "rates" object)
+    // Try to locate "rates" object (common finance API pattern)
+    const ratesObj =
+      getValueByPath(data, "data.rates") ||
+      getValueByPath(data, "rates") ||
+      getValueByPath(data, "data.data.rates"); // fallback if your hook wraps again
 
-        point[field.label] = Number.isFinite(num) ? num : null;
+    if (ratesObj && typeof ratesObj === "object" && !Array.isArray(ratesObj)) {
+      // If user selected fields, chart ONLY those keys
+      if (widget.fields?.length) {
+        const pts = widget.fields.map((f, idx) => {
+          const v = getValueByPath(data, f.path);
+          const num =
+            typeof v === "number"
+              ? v
+              : typeof v === "string"
+                ? Number(v.replace(/,/g, ""))
+                : Number(v);
+
+          return {
+            index: idx,
+            label: f.label || f.path,
+            value: Number.isFinite(num) ? num : null,
+          };
+        });
+
+        // chart with single series "value"
+        return pts.filter((p) => p.value !== null);
       }
 
-      return point;
-    });
+      // Otherwise auto-generate points from rates (limit to avoid 1000+ points)
+      const entries = Object.entries(ratesObj)
+        .slice(0, 60) // keep chart light
+        .map(([k, v], idx) => {
+          const num =
+            typeof v === "number"
+              ? v
+              : typeof v === "string"
+                ? Number(v.replace(/,/g, ""))
+                : Number(v);
 
-    // if everything is null/0, chart looks blank; return points anyway but ensure at least one value
-    const hasAnyValue = points.some((p) =>
-      Object.keys(p).some((k) => k !== "index" && p[k] !== null && p[k] !== 0 && p[k] !== undefined)
-    );
+          return { index: idx, label: k, value: Number.isFinite(num) ? num : null };
+        })
+        .filter((p) => p.value !== null);
 
-    return hasAnyValue ? points : points;
+      return entries;
+    }
+
+    return [];
   }, [data, widget.fields]);
 
   const chartColors = [
@@ -228,32 +259,18 @@ export function WidgetChart({ widget, isDragging }: WidgetChartProps) {
     const numericFields = widget.fields.filter(
       (f) => f.format === "number" || f.format === "currency" || f.format === "percentage"
     );
+
     const fieldsToChart = numericFields.length ? numericFields : widget.fields;
+    const isKeyValueSeries = chartData.length && "label" in chartData[0] && "value" in chartData[0];
 
     return (
       <div className="h-55 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <defs>
-              {fieldsToChart.map((field, index) => (
-                <linearGradient
-                  key={field.path}
-                  id={`gradient-${field.path.replace(/[^\w-]/g, "-")}`}
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop offset="5%" stopColor={chartColors[index % chartColors.length]} stopOpacity={0.3} />
-                  <stop offset="95%" stopColor={chartColors[index % chartColors.length]} stopOpacity={0} />
-                </linearGradient>
-              ))}
-            </defs>
-
             <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" strokeOpacity={0.5} />
 
             <XAxis
-              dataKey="index"
+              dataKey={isKeyValueSeries ? "label" : "index"}
               tick={{ fontSize: 10, fill: "hsl(var(--muted-foreground))" }}
               axisLine={{ stroke: "hsl(var(--border))" }}
               tickLine={false}
@@ -276,17 +293,28 @@ export function WidgetChart({ widget, isDragging }: WidgetChartProps) {
               labelStyle={{ color: "hsl(var(--foreground))" }}
             />
 
-            {fieldsToChart.map((field, index) => (
+            {isKeyValueSeries ? (
               <Area
-                key={field.path}
                 type="monotone"
-                dataKey={field.label}
-                stroke={chartColors[index % chartColors.length]}
+                dataKey="value"
+                stroke={chartColors[0]}
                 strokeWidth={2}
-                fill={`url(#gradient-${field.path.replace(/[^\w-]/g, "-")})`}
+                fill="transparent"
                 connectNulls
               />
-            ))}
+            ) : (
+              fieldsToChart.map((field, index) => (
+                <Area
+                  key={field.path}
+                  type="monotone"
+                  dataKey={field.label}
+                  stroke={chartColors[index % chartColors.length]}
+                  strokeWidth={2}
+                  fill={`url(#gradient-${field.path.replace(/[^\w-]/g, "-")})`}
+                  connectNulls
+                />
+              ))
+            )}
           </AreaChart>
         </ResponsiveContainer>
       </div>
@@ -300,9 +328,9 @@ export function WidgetChart({ widget, isDragging }: WidgetChartProps) {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className={`h-full ${isDragging ? "opacity-50" : ""}`}
+        className={`m-10 w-full h-full ${isDragging ? "opacity-50" : ""}`}
       >
-        <Card className="h-full flex flex-col card-hover bg-card/80 backdrop-blur-sm border-border/50">
+        <Card className={`h-full ${theme == "light" ? "bxsd-light" : "bxsd"} flex flex-col card-hover bg-card/80 bxsd backdrop-blur-sm border-border/50`}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <div className="drag-handle cursor-grab active:cursor-grabbing p-1 -ml-1 text-muted-foreground hover:text-foreground transition-colors">
@@ -330,7 +358,7 @@ export function WidgetChart({ widget, isDragging }: WidgetChartProps) {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent className="border border-white/10" align="end">
-                  <DropdownMenuItem onSelect={() => setShowEditModal(true)}>
+                  <DropdownMenuItem onSelect={() => setShowEditModal(widget)}>
                     <Settings className="w-4 h-4 mr-2" />
                     <span className="mt-0.5">Configure</span>
                   </DropdownMenuItem>
@@ -354,14 +382,12 @@ export function WidgetChart({ widget, isDragging }: WidgetChartProps) {
             </div>
           </CardHeader>
 
-          <CardContent className="flex-1 pt-2">{renderChartContent()}</CardContent>
+          <CardContent className="overflow-auto flex-1 pt-2">{renderChartContent()}</CardContent>
         </Card>
       </motion.div>
 
-      <EditWidgetModal isOpen={showEditModal} onClose={() => setShowEditModal(false)} widget={widget} />
-
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
+        <AlertDialogContent className="w-[90%] border-white/50 rounded-md md:w-full">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Widget</AlertDialogTitle>
             <AlertDialogDescription>
@@ -370,7 +396,7 @@ export function WidgetChart({ widget, isDragging }: WidgetChartProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+            <AlertDialogAction className='bg-transparent border border-white/15 hover:bg-red-500' onClick={handleDelete}>Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

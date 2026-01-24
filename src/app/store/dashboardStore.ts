@@ -41,9 +41,9 @@ export const useDashboardStore = create<DashboardStore>()(
           x: (state.layouts.length * 4) % 12,
           y: Infinity,
           w: widget.type === 'table' ? 6 : 4,
-          h: widget.type === 'table' ? 4 : 3,
-          minW: 2,
-          minH: 2,
+          h: widget.type === 'table' ? 4 : 2,
+          minW: 4,
+          minH: 0.5,
         };
 
         return {

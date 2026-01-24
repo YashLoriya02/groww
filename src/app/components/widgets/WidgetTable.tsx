@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Dispatch, SetStateAction, useState } from 'react';
 import { motion } from 'framer-motion';
 import { MoreVertical, RefreshCw, Settings, Trash2, GripVertical, AlertCircle, ArrowUpDown, ChevronLeft, ChevronRight, RotateCcw, Download, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -39,17 +39,17 @@ import { EditWidgetModal } from '../dashboard/EditWidgetModal';
 
 interface WidgetTableProps {
   widget: WidgetConfig;
+  setShowEditModal: Dispatch<SetStateAction<WidgetConfig | null>>;
   isDragging?: boolean;
 }
 
-export function WidgetTable({ widget, isDragging }: WidgetTableProps) {
+export function WidgetTable({ widget, isDragging, setShowEditModal }: WidgetTableProps) {
   const { data, loading, error, lastUpdated, refetch } = useWidgetData(widget);
-  const { removeWidget, updateWidget, duplicateWidget } = useDashboardStore();
+  const { removeWidget, theme } = useDashboardStore();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
-  const [showEditModal, setShowEditModal] = useState(false);
   const itemsPerPage = 5;
 
   const handleDelete = () => {
@@ -65,10 +65,6 @@ export function WidgetTable({ widget, isDragging }: WidgetTableProps) {
     a.download = `${widget.name || "widget"}.json`;
     a.click();
     URL.revokeObjectURL(url);
-  };
-
-  const resetFields = () => {
-    updateWidget(widget.id, { fields: [] });
   };
 
   const formatLastUpdated = (timestamp: number | null) => {
@@ -192,7 +188,7 @@ export function WidgetTable({ widget, isDragging }: WidgetTableProps) {
                     });
                     return (
                       <TableCell key={field.path} className="font-mono text-sm">
-                        {formattedValue}
+                        {!isNaN(parseFloat(formattedValue)) ? parseFloat(formattedValue).toFixed(5) : formattedValue}
                       </TableCell>
                     );
                   })}
@@ -240,9 +236,9 @@ export function WidgetTable({ widget, isDragging }: WidgetTableProps) {
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className={`h-full ${isDragging ? 'opacity-50' : ''}`}
+        className={`w-full h-full ${isDragging ? 'opacity-50' : ''}`}
       >
-        <Card className="h-full flex flex-col card-hover bg-card/80 backdrop-blur-sm border-border/50">
+        <Card className={`h-full ${theme == "light" ? "bxsd-light" : "bxsd"} flex flex-col card-hover bg-card/80 backdrop-blur-sm border-border/50`}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <div className="drag-handle cursor-grab active:cursor-grabbing p-1 -ml-1 text-muted-foreground hover:text-foreground transition-colors">
@@ -275,7 +271,7 @@ export function WidgetTable({ widget, isDragging }: WidgetTableProps) {
                 </DropdownMenuTrigger>
 
                 <DropdownMenuContent className="border border-white/10" align="end">
-                  <DropdownMenuItem onSelect={() => setShowEditModal(true)}>
+                  <DropdownMenuItem onSelect={() => setShowEditModal(widget)}>
                     <Settings className="w-4 h-4 mr-2" />
                     <span className="mt-0.5">Configure</span>
                   </DropdownMenuItem>
@@ -299,7 +295,7 @@ export function WidgetTable({ widget, isDragging }: WidgetTableProps) {
             </div>
           </CardHeader>
 
-          <CardContent className="flex-1 pt-2 space-y-3">
+          <CardContent className="flex-1 pt-2 overflow-auto space-y-3">
             <Input
               placeholder="Search..."
               value={searchQuery}
@@ -311,14 +307,8 @@ export function WidgetTable({ widget, isDragging }: WidgetTableProps) {
         </Card>
       </motion.div>
 
-      <EditWidgetModal
-        isOpen={showEditModal}
-        onClose={() => setShowEditModal(false)}
-        widget={widget}
-      />
-
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
+        <AlertDialogContent className="w-[90%] border-white/50 rounded-md md:w-full">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete Widget</AlertDialogTitle>
             <AlertDialogDescription>
@@ -327,7 +317,7 @@ export function WidgetTable({ widget, isDragging }: WidgetTableProps) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete}>Delete</AlertDialogAction>
+            <AlertDialogAction className='bg-transparent border border-white/15 hover:bg-red-500' onClick={handleDelete}>Delete</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

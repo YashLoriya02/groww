@@ -255,7 +255,7 @@ export function AddWidgetModal({ isOpen, onClose }: AddWidgetModalProps) {
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ duration: 0.2 }}
-          className="md:w-full md:max-w-3xl md:max-h-[85vh] bg-card rounded-xl border border-border shadow-2xl overflow-hidden"
+          className="w-[90%] md:w-full md:max-w-3xl md:max-h-[85vh] bg-card rounded-xl border border-border shadow-2xl overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
@@ -394,7 +394,7 @@ export function AddWidgetModal({ isOpen, onClose }: AddWidgetModalProps) {
                   animate={{ opacity: 1, x: 0 }}
                   className="space-y-4"
                 >
-                  <div className="space-y-2">
+                  <div className="flex flex-col gap-2">
                     <Label>Select Fields to Display</Label>
                     <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

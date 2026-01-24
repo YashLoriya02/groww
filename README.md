@@ -1,121 +1,148 @@
-# Finboard – Dynamic Finance & Analytics Dashboard Platform
+# Finboard – Config-Driven Finance Dashboard
 
-Finboard is a **fully customizable, widget-driven finance & analytics dashboard platform** built to deliver **high-performance, modular, and scalable data visualization experiences**.
+Finboard is a **widget-driven finance dashboard** built with **Next.js + TypeScript**, where dashboards are created by **configuring widgets** (API + field mapping) instead of hardcoding UI.
 
-It enables users to **build powerful dashboards without writing code**, using a **dynamic widget engine**, schema-driven UI generation, and pluggable data sources.
-
-> Think: **Notion × PowerBI × Metabase × Grafana – for Finance & Analytics**
+It supports a **drag / resize grid layout**, schema-like widget configuration, and **dynamic rendering** for cards, tables, and charts.
 
 ---
 
-## Core Philosophy
+## Screenshots
 
-* **No hardcoding** → Everything is driven by schemas & configuration
-* **Composable UI** → Drag, drop, resize, reorder dashboards
-* **Extensible Engine** → New widgets can be added without UI rewrites
-* **High Performance** → Optimized rendering + caching
-* **Production Scale** → Enterprise-grade architecture & security
+### Empty state (Dark)
+![Empty state](./public/empty.png)
 
----
+### Empty state (Light)
+![Empty state light](./public/empty-light.png)
 
-# Key Features
+### Add widget modal
+![Add widget](./public/add-modal.png)
 
-## 1. Widget-Based Dashboard Builder
+### Data mapping / field selection
+![Mapper](./public/mapper.png)
 
-* Drag & Drop widget layout
-* Save multiple dashboards
-* Layout persistence per user
-* Grid-based responsive layout
-* Live preview mode
+### Table widget
+![Table widget](./public/table.png)
 
----
-
-## 2. Dynamic Widget Engine
-
-Finboard widgets are **fully schema-driven**, allowing dynamic UI rendering.
-
-### Supported Widget Types
-
-* Charts
-* Tables
-* Card
+### Sample widgets view
+![Data](./public/data.png)
 
 ---
 
-## 3. Data Source Engine
+## What You Can Do Today
 
-Widgets can consume data from:
+### Dashboard Grid
+- Drag and drop widgets
+- Resize widgets
+- Layout persistence via store (Zustand)
+- Works on desktop + responsive adjustments for mobile
 
-* REST APIs
-* Cached query results
+### Widget Types
+- **Card widget** (key-value fields)
+- **Table widget** (list/array mapping)
+- **Chart widget** (supports array-based APIs; object-to-array mapping can be added depending on API shape)
 
-# Tech Stack
+### Dynamic Widget Configuration
+Each widget is driven by config:
+- API URL (data source)
+- refresh interval
+- selected fields + mapping paths (`path`, `label`, formatting)
+
+---
+
+## Add Widget Flow
+
+```text
+Select Widget Type
+      ↓
+Configure API URL + refresh interval
+      ↓
+Pick fields from response (path mapping)
+      ↓
+Widget renders in dashboard
+````
+
+---
+
+## Tech Stack
 
 * Next.js (App Router)
-* React
-* TypeScript
-* ShadCN
+* React + TypeScript
 * Tailwind CSS
-* Zustand (state management)
-* Recharts (charts)
-* React Grid Layout (drag + resize)
+* shadcn/ui
+* Zustand
+* Recharts
+* React Grid Layout
 
 ---
 
-#  Project Structure
+## Project Structure
 
-```
+```txt
 finboard/
- ├── .env.local/
+ ├── public/                 # screenshots + static assets
  ├── src/
  │   ├── app/
- |       ├── api/
- |       ├── components/
- |       ├── types/
- |       ├── store/
- |       ├── utils/
- │   ├── components/ (ShadCN Components)
+ │   │   ├── api/
+ │   │   ├── components/
+ │   │   ├── store/
+ │   │   ├── types/
+ │   │   ├── utils/
+ │   ├── components/         # shadcn/ui components
  │   ├── hooks/
-
+ ├── .env.local
+ ├── package.json
 ```
 
 ---
 
-# Add Widget Flow (Dynamic Engine)
+## Widget Configuration Model
 
+A widget is stored using a config like:
+
+```ts
+export interface WidgetConfig {
+  id: string;
+  name: string;
+  type: "card" | "table" | "chart";
+  apiUrl: string;
+  apiKey?: string;
+  refreshInterval: number;
+  fields: {
+    path: string;
+    label: string;
+    format?: "currency" | "percentage" | "number" | "text" | "date";
+    currencySymbol?: string;
+    decimals?: number;
+  }[];
+  createdAt: number;
+  updatedAt: number;
+}
 ```
-Select Widget Type
-        ↓
-Load Widget Schema
-        ↓
-Render Dynamic Form
-        ↓
-Configure Data Mapping
-        ↓
-Render in Dashboard
-```
 
 ---
 
-# Performance Optimizations
+## Getting Started
 
-* Memoized widget rendering
-* Incremental data refresh
-* API response compression
-* Optimized rendering technique
-* Debounced filters
-
----
-
-# Vision
-
-Finboard aims to become a **universal analytics dashboard engine**, where **any domain (finance, health, SaaS, IoT, HR, ops)** can plug in their data and build **custom dashboards in minutes**.
-
----
-
-# Getting Started
+### 1) Install dependencies
 
 ```bash
 npm install
+```
+
+### 2) Run the dev server
+
+```bash
 npm run dev
-da
+```
+
+App runs at:
+
+* `http://localhost:3000`
+
+---
+
+## Current Limitations
+
+* Chart rendering depends on the API response shape:
+
+    * Some finance APIs return key/value objects (`rates: { USD: "...", EUR: "..." }`) which require transformation before charting.
