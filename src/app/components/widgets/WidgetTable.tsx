@@ -30,7 +30,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { WidgetConfig } from '../../types/widget';
-import { useWidgetData } from '../../hooks/useWidgetData';
+import { useWidgetData } from '../../../hooks/useWidgetData';
 import { useDashboardStore } from '../../store/dashboardStore';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getValueByPath } from '@/app/utils/getValueByPath';

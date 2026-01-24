@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
   title: "Finance Hub",
@@ -16,6 +17,8 @@ export default function RootLayout({
       <body
         className={`antialiased`}
       >
+        <Toaster richColors closeButton duration={4000} position="bottom-right" />
+
         {children}
       </body>
     </html>

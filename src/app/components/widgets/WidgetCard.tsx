@@ -33,7 +33,7 @@ import {
 import { formatValue } from "@/app/utils/formatValue";
 import { getValueByPath } from "@/app/utils/getValueByPath";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useWidgetData } from "../../hooks/useWidgetData";
+import { useWidgetData } from "../../../hooks/useWidgetData";
 import { useDashboardStore } from "../../store/dashboardStore";
 import { WidgetConfig } from "../../types/widget";
 

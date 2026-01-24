@@ -1,7 +1,7 @@
 import { useEffect, useCallback, useRef } from 'react';
-import { useDashboardStore } from '../store/dashboardStore';
-import { WidgetConfig } from '../types/widget';
-import { fetchWidgetData } from '../utils/fetchWidgetData';
+import { useDashboardStore } from '../app/store/dashboardStore';
+import { WidgetConfig } from '../app/types/widget';
+import { fetchWidgetData } from '../app/utils/fetchWidgetData';
 
 export function useWidgetData(widget: WidgetConfig) {
   const { setWidgetData, setWidgetLoading, setWidgetError, widgetData } = useDashboardStore();

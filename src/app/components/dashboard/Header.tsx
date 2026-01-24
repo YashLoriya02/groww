@@ -3,7 +3,6 @@
 import { Moon, Sun, Download, Upload, Plus, RotateCcw, LayoutGrid } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useDashboardStore } from '../../store/dashboardStore';
-import { useToast } from '../../hooks/use-toast';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,6 +21,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { toast } from 'sonner';
 
 interface HeaderProps {
   onAddWidget: () => void;
@@ -29,7 +29,6 @@ interface HeaderProps {
 
 export function Header({ onAddWidget }: HeaderProps) {
   const { theme, toggleTheme, exportConfig, importConfig, resetDashboard, widgets } = useDashboardStore();
-  const { toast } = useToast();
 
   const handleExport = () => {
     const config = exportConfig();
@@ -40,11 +39,8 @@ export function Header({ onAddWidget }: HeaderProps) {
     a.download = `finboard-config-${new Date().toISOString().split('T')[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    
-    toast({
-      title: 'Configuration Exported',
-      description: 'Your dashboard configuration has been downloaded.',
-    });
+
+    toast.success('Configuration Exported')
   };
 
   const handleImport = () => {
@@ -57,16 +53,9 @@ export function Header({ onAddWidget }: HeaderProps) {
         const text = await file.text();
         const success = importConfig(text);
         if (success) {
-          toast({
-            title: 'Configuration Imported',
-            description: 'Your dashboard has been restored.',
-          });
+          toast.success("Configuration Imported");
         } else {
-          toast({
-            title: 'Import Failed',
-            description: 'Invalid configuration file.',
-            variant: 'destructive',
-          });
+          toast.success("Import failed");
         }
       }
     };
@@ -121,7 +110,7 @@ export function Header({ onAddWidget }: HeaderProps) {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <AlertDialog>
-                <AlertDialogTrigger asChild>;
+                <AlertDialogTrigger asChild>
                   <DropdownMenuItem onSelect={(e: any) => e.preventDefault()}>
                     <RotateCcw className="w-4 h-4 mr-2" />
                     Reset Dashboard
